@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Food Allergen & Recommendation System</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #eef2ff, #f8fafc, #fef2f2);
+        min-height: 100vh;
+        color: #1f2937;
+      }
+
+      .container {
+        width: 92%;
+        max-width: 980px;
+        margin: 30px auto;
+        background: #ffffff;
+        border-radius: 20px;
+        box-shadow: 0 14px 35px rgba(0, 0, 0, 0.09);
+        overflow: hidden;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #7c3aed, #2563eb, #dc2626);
+        color: white;
+        padding: 32px 24px;
+        text-align: center;
+      }
+
+      .header h1 {
+        margin: 0;
+        font-size: 32px;
+      }
+
+      .header p {
+        margin-top: 10px;
+        font-size: 16px;
+        opacity: 0.95;
+        line-height: 1.6;
+      }
+
+      .content {
+        padding: 24px;
+      }
+
+      .topbar {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 16px;
+      }
+
+      select {
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        font-size: 14px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        margin-bottom: 20px;
+      }
+
+      .section,
+      .pref-box,
+      .result-box,
+      .card {
+        background: #f8fafc;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        padding: 20px;
+      }
+
+      .section h2,
+      .pref-box h2 {
+        margin-top: 0;
+      }
+
+      input[type="text"],
+      input[type="file"] {
+        width: 100%;
+        padding: 12px 14px;
+        margin-top: 8px;
+        margin-bottom: 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        font-size: 15px;
+        background: white;
+      }
+
+      .prefs {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 10px;
+      }
+
+      .prefs label {
+        background: white;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid #e5e7eb;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+      }
+
+      button {
+        background: linear-gradient(135deg, #2563eb, #7c3aed);
+        color: white;
+        border: none;
+        padding: 12px 22px;
+        border-radius: 10px;
+        font-size: 15px;
+        cursor: pointer;
+      }
+
+      .image-preview {
+        text-align: center;
+        margin-top: 10px;
+      }
+
+      .image-preview img {
+        max-width: 220px;
+        max-height: 220px;
+        border-radius: 12px;
+        border: 1px solid #d1d5db;
+        display: none;
+        margin-top: 10px;
+      }
+
+      .result-box {
+        margin-top: 20px;
+        background: #ffffff;
+      }
+
+      .card {
+        margin-top: 15px;
+      }
+
+      .highlight-danger {
+        background: #fef2f2;
+        border: 2px solid #ef4444;
+      }
+
+      .highlight-warning {
+        background: #fff7ed;
+        border: 2px solid #f59e0b;
+      }
+
+      .highlight-safe {
+        background: #f0fdf4;
+        border: 2px solid #22c55e;
+      }
+
+      .risk-badge {
+        display: inline-block;
+        padding: 8px 14px;
+        border-radius: 999px;
+        color: white;
+        font-weight: bold;
+        margin: 8px 0;
+      }
+
+      .risk-low {
+        background: #16a34a;
+      }
+      .risk-moderate {
+        background: #f59e0b;
+      }
+      .risk-high {
+        background: #dc2626;
+      }
+      .risk-very-high {
+        background: #7f1d1d;
+      }
+      .risk-unknown {
+        background: #6b7280;
+      }
+
+      .allergen-chip {
+        display: inline-block;
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fca5a5;
+        padding: 7px 12px;
+        border-radius: 999px;
+        margin: 5px 6px 5px 0;
+        font-weight: bold;
+        font-size: 14px;
+      }
+
+      .error {
+        color: #dc2626;
+        font-weight: bold;
+      }
+
+      .muted {
+        color: #6b7280;
+      }
+
+      p {
+        line-height: 1.6;
+      }
+
+      ul {
+        padding-left: 20px;
+      }
+
+      li {
+        margin-bottom: 6px;
+      }
+
+      @media (max-width: 760px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+        .header h1 {
+          font-size: 26px;
+        }
+
+        .content {
+          padding: 16px;
+        }
+
+        .prefs {
+          grid-template-columns: 1fr;
+        }
+
+        .topbar {
+          justify-content: stretch;
+        }
+
+        select {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1 id="title">Food Allergen & Recommendation System</h1>
+        <p id="subtitle">
+          Check food details, predicted allergens, allergen risk factor, and
+          nutrition suggestions.
+        </p>
+      </div>
+
+      <div class="content">
+        <div class="topbar">
+          <select id="lang" onchange="applyLanguage()">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+            <option value="ta">தமிழ்</option>
+            <option value="ml">മലയാളം</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+          </select>
+        </div>
+
+        <div class="pref-box">
+          <h2 id="prefsTitle">Dietary Preferences</h2>
+          <div class="prefs">
+            <label
+              ><input type="checkbox" id="low_sugar" />
+              <span id="lbl_low_sugar">Low Sugar</span></label
+            >
+            <label
+              ><input type="checkbox" id="low_fat" />
+              <span id="lbl_low_fat">Low Fat</span></label
+            >
+            <label
+              ><input type="checkbox" id="high_protein" />
+              <span id="lbl_high_protein">High Protein</span></label
+            >
+            <label
+              ><input type="checkbox" id="dairy_free" />
+              <span id="lbl_dairy_free">Dairy Free</span></label
+            >
+            <label
+              ><input type="checkbox" id="gluten_free" />
+              <span id="lbl_gluten_free">Gluten Free</span></label
+            >
+            <label
+              ><input type="checkbox" id="nut_free" />
+              <span id="lbl_nut_free">Nut Free</span></label
+            >
+            <label
+              ><input type="checkbox" id="vegetarian" />
+              <span id="lbl_vegetarian">Vegetarian</span></label
+            >
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="section">
+            <h2 id="foodSearchTitle">Search by Food Name</h2>
+            <input type="text" id="foodInput" placeholder="Enter food name" />
+            <button id="btnFood" onclick="analyzeFoodName()">
+              Analyze Food
+            </button>
+          </div>
+
+          <div class="section">
+            <h2 id="imageTitle">Upload Food Image</h2>
+            <input
+              type="file"
+              id="imageInput"
+              accept="image/*"
+              onchange="previewImage()"
+            />
+            <button id="btnImage" onclick="analyzeImage()">
+              Analyze Image
+            </button>
+            <div class="image-preview">
+              <img id="previewImg" alt="Uploaded preview" />
+            </div>
+          </div>
+        </div>
+
+        <div id="result" class="result-box">
+          <h2 id="resultTitle">Result will appear here</h2>
+          <p class="muted" id="resultHint">
+            Use food name or image upload to get prediction and allergen risk
+            details.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const UI_TEXT = {
+        en: {
+          title: "Food Allergen & Recommendation System",
+          subtitle:
+            "Check food details, predicted allergens, allergen risk factor, and nutrition suggestions.",
+          prefsTitle: "Dietary Preferences",
+          low_sugar: "Low Sugar",
+          low_fat: "Low Fat",
+          high_protein: "High Protein",
+          dairy_free: "Dairy Free",
+          gluten_free: "Gluten Free",
+          nut_free: "Nut Free",
+          vegetarian: "Vegetarian",
+          foodSearchTitle: "Search by Food Name",
+          foodPlaceholder: "Enter food name",
+          btnFood: "Analyze Food",
+          imageTitle: "Upload Food Image",
+          btnImage: "Analyze Image",
+          resultTitle: "Result will appear here",
+          resultHint:
+            "Use food name or image upload to get prediction and allergen risk details.",
+          enterFood: "Please enter a food name.",
+          uploadImage: "Please upload an image.",
+          analyzingFood: "Analyzing food name...",
+          analyzingImage: "Analyzing image...",
+          backendError: "Error connecting to backend.",
+          analysisResult: "Analysis Result",
+          inputMode: "Input Mode",
+          predictedFood: "Predicted Food",
+          confidence: "Confidence",
+          topPredictions: "Top Predictions",
+          allergenRisk: "Allergen Risk Factor",
+          riskScore: "Risk Score",
+          riskMessage: "Risk Message",
+          detectedAllergens: "Detected Allergens",
+          noneIdentified: "None clearly identified",
+          foodDetails: "Food Details",
+          foodProduct: "Food Product",
+          prediction: "Prediction",
+          mainIngredient: "Main Ingredient",
+          sweetener: "Sweetener",
+          fatOil: "Fat/Oil",
+          seasoning: "Seasoning",
+          allergensDataset: "Allergens from Dataset",
+          nutritionalRecommendation: "Nutritional Recommendation",
+          cautionLevel: "Caution Level",
+          nutritionNotes: "Nutrition Notes",
+          suggestions: "Suggestions",
+          alternatives: "Alternatives",
+          disclaimer: "Disclaimer",
+          riskSuffix: "Risk",
+        },
+        hi: {
+          title: "फूड एलर्जेन और रिकमेंडेशन सिस्टम",
+          subtitle:
+            "भोजन विवरण, संभावित एलर्जेन, जोखिम स्तर और पोषण सुझाव देखें।",
+          prefsTitle: "आहार पसंद",
+          low_sugar: "कम शक्कर",
+          low_fat: "कम वसा",
+          high_protein: "उच्च प्रोटीन",
+          dairy_free: "डेयरी मुक्त",
+          gluten_free: "ग्लूटेन मुक्त",
+          nut_free: "नट मुक्त",
+          vegetarian: "शाकाहारी",
+          foodSearchTitle: "भोजन नाम से खोजें",
+          foodPlaceholder: "भोजन का नाम लिखें",
+          btnFood: "भोजन विश्लेषण",
+          imageTitle: "भोजन की इमेज अपलोड करें",
+          btnImage: "इमेज विश्लेषण",
+          resultTitle: "परिणाम यहाँ दिखाई देगा",
+          resultHint: "भोजन नाम या इमेज से एलर्जेन जोखिम देखें।",
+          enterFood: "कृपया भोजन का नाम दर्ज करें।",
+          uploadImage: "कृपया एक इमेज अपलोड करें।",
+          analyzingFood: "भोजन नाम का विश्लेषण हो रहा है...",
+          analyzingImage: "इमेज का विश्लेषण हो रहा है...",
+          backendError: "बैकएंड से कनेक्ट करने में त्रुटि।",
+          analysisResult: "विश्लेषण परिणाम",
+          inputMode: "इनपुट प्रकार",
+          predictedFood: "अनुमानित भोजन",
+          confidence: "विश्वसनीयता",
+          topPredictions: "शीर्ष अनुमान",
+          allergenRisk: "एलर्जेन जोखिम कारक",
+          riskScore: "जोखिम स्कोर",
+          riskMessage: "जोखिम संदेश",
+          detectedAllergens: "पहचाने गए एलर्जेन",
+          noneIdentified: "स्पष्ट रूप से नहीं मिले",
+          foodDetails: "भोजन विवरण",
+          foodProduct: "फूड प्रोडक्ट",
+          prediction: "प्रिडिक्शन",
+          mainIngredient: "मुख्य सामग्री",
+          sweetener: "स्वीटनर",
+          fatOil: "वसा/तेल",
+          seasoning: "सीज़निंग",
+          allergensDataset: "डेटासेट एलर्जेन",
+          nutritionalRecommendation: "पोषण सुझाव",
+          cautionLevel: "सावधानी स्तर",
+          nutritionNotes: "पोषण नोट्स",
+          suggestions: "सुझाव",
+          alternatives: "विकल्प",
+          disclaimer: "अस्वीकरण",
+          riskSuffix: "जोखिम",
+        },
+        ta: {
+          title: "உணவு அலர்ஜன் மற்றும் பரிந்துரை அமைப்பு",
+          subtitle:
+            "உணவு விவரங்கள், அலர்ஜன் அபாயம் மற்றும் ஊட்டச்சத்து பரிந்துரைகளை பார்க்கவும்.",
+          prefsTitle: "உணவு விருப்பங்கள்",
+          low_sugar: "குறைந்த சர்க்கரை",
+          low_fat: "குறைந்த கொழுப்பு",
+          high_protein: "அதிக புரதம்",
+          dairy_free: "பால் இல்லாது",
+          gluten_free: "குளூட்டன் இல்லாது",
+          nut_free: "நட் இல்லாது",
+          vegetarian: "சைவம்",
+          foodSearchTitle: "உணவு பெயரால் தேடல்",
+          foodPlaceholder: "உணவின் பெயரை உள்ளிடவும்",
+          btnFood: "உணவை பகுப்பாய்வு செய்",
+          imageTitle: "உணவு படத்தை பதிவேற்று",
+          btnImage: "படத்தை பகுப்பாய்வு செய்",
+          resultTitle: "விளைவு இங்கே தோன்றும்",
+          resultHint: "உணவு பெயர் அல்லது படம் மூலம் அலர்ஜன் அபாயத்தை காணவும்.",
+          enterFood: "உணவின் பெயரை உள்ளிடவும்.",
+          uploadImage: "ஒரு படத்தை பதிவேற்றவும்.",
+          analyzingFood: "உணவு பெயர் பகுப்பாய்வு செய்யப்படுகிறது...",
+          analyzingImage: "படம் பகுப்பாய்வு செய்யப்படுகிறது...",
+          backendError: "பின்தள இணைப்பில் பிழை.",
+          analysisResult: "பகுப்பாய்வு முடிவு",
+          inputMode: "உள்ளீட்டு முறை",
+          predictedFood: "கணிக்கப்பட்ட உணவு",
+          confidence: "நம்பகத்தன்மை",
+          topPredictions: "முக்கிய கணிப்புகள்",
+          allergenRisk: "அலர்ஜன் அபாய காரணி",
+          riskScore: "அபாய மதிப்பெண்",
+          riskMessage: "அபாய செய்தி",
+          detectedAllergens: "கண்டறியப்பட்ட அலர்ஜன்கள்",
+          noneIdentified: "தெளிவாக இல்லை",
+          foodDetails: "உணவு விவரங்கள்",
+          foodProduct: "உணவு பொருள்",
+          prediction: "கணிப்பு",
+          mainIngredient: "முக்கிய சேர்வு",
+          sweetener: "இனிப்பூட்டி",
+          fatOil: "கொழுப்பு/எண்ணெய்",
+          seasoning: "சுவையூட்டிகள்",
+          allergensDataset: "தரவுத்தள அலர்ஜன்கள்",
+          nutritionalRecommendation: "ஊட்டச்சத்து பரிந்துரை",
+          cautionLevel: "எச்சரிக்கை நிலை",
+          nutritionNotes: "ஊட்டச்சத்து குறிப்புகள்",
+          suggestions: "பரிந்துரைகள்",
+          alternatives: "மாற்று விருப்பங்கள்",
+          disclaimer: "பொறுப்புத்துறப்பு",
+          riskSuffix: "அபాయం",
+        },
+        ml: {
+          title: "ഭക്ഷണ അലർജൻ & നിർദേശ സംവിധാനം",
+          subtitle:
+            "ഭക്ഷണ വിവരങ്ങൾ, അലർജൻ അപകടസാധ്യത, പോഷക നിർദേശങ്ങൾ എന്നിവ കാണുക.",
+          prefsTitle: "ഭക്ഷണ മുൻഗണനകൾ",
+          low_sugar: "കുറഞ്ഞ പഞ്ചസാര",
+          low_fat: "കുറഞ്ഞ കൊഴുപ്പ്",
+          high_protein: "ഉയർന്ന പ്രോട്ടീൻ",
+          dairy_free: "ഡയറി ഒഴിവാക്കുക",
+          gluten_free: "ഗ്ലൂട്ടൻ ഒഴിവാക്കുക",
+          nut_free: "നട്ട് ഒഴിവാക്കുക",
+          vegetarian: "സസ്യാഹാരം",
+          foodSearchTitle: "ഭക്ഷണ നാമം ഉപയോഗിച്ച് തിരയുക",
+          foodPlaceholder: "ഭക്ഷണത്തിന്റെ പേര് നൽകുക",
+          btnFood: "ഭക്ഷണം വിശകലനം ചെയ്യുക",
+          imageTitle: "ഭക്ഷണ ചിത്രം അപ്‌ലോഡ് ചെയ്യുക",
+          btnImage: "ചിത്രം വിശകലനം ചെയ്യുക",
+          resultTitle: "ഫലം ഇവിടെ കാണിക്കും",
+          resultHint:
+            "ഭക്ഷണ നാമം അല്ലെങ്കിൽ ചിത്രം ഉപയോഗിച്ച് അലർജൻ അപകടസാധ്യത കാണുക.",
+          enterFood: "ദയവായി ഭക്ഷണത്തിന്റെ പേര് നൽകുക.",
+          uploadImage: "ദയവായി ഒരു ചിത്രം അപ്‌ലോഡ് ചെയ്യുക.",
+          analyzingFood: "ഭക്ഷണ നാമം വിശകലനം ചെയ്യുന്നു...",
+          analyzingImage: "ചിത്രം വിശകലനം ചെയ്യുന്നു...",
+          backendError: "ബാക്ക്‌എൻഡുമായി ബന്ധിപ്പിക്കാൻ കഴിഞ്ഞില്ല.",
+          analysisResult: "വിശകലന ഫലം",
+          inputMode: "ഇൻപുട്ട് രീതി",
+          predictedFood: "പ്രവചിച്ച ഭക്ഷണം",
+          confidence: "വിശ്വാസ്യത",
+          topPredictions: "മികച്ച പ്രവചനങ്ങൾ",
+          allergenRisk: "അലർജൻ അപകടസാധ്യത",
+          riskScore: "അപകട സ്കോർ",
+          riskMessage: "അപകട സന്ദേശം",
+          detectedAllergens: "കണ്ടെത്തിയ അലർജൻകൾ",
+          noneIdentified: "വ്യക്തമായി കണ്ടെത്തിയില്ല",
+          foodDetails: "ഭക്ഷണ വിശദാംശങ്ങൾ",
+          foodProduct: "ഭക്ഷണ ഉൽപ്പന്നം",
+          prediction: "പ്രവചനം",
+          mainIngredient: "പ്രധാന ഘടകം",
+          sweetener: "മധുരപദാർഥം",
+          fatOil: "കൊഴുപ്പ്/എണ്ണ",
+          seasoning: "രുചി കൂട്ടുന്നവ",
+          allergensDataset: "ഡാറ്റാസെറ്റിലെ അലർജൻകൾ",
+          nutritionalRecommendation: "പോഷക നിർദേശം",
+          cautionLevel: "ജാഗ്രത നില",
+          nutritionNotes: "പോഷക കുറിപ്പുകൾ",
+          suggestions: "നിർദേശങ്ങൾ",
+          alternatives: "മാറ്റുവുകൾ",
+          disclaimer: "അറിയിപ്പ്",
+          riskSuffix: "അപകടം",
+        },
+        es: {
+          title: "Sistema de Alérgenos y Recomendación Alimentaria",
+          subtitle:
+            "Consulte detalles del alimento, alérgenos previstos, factor de riesgo y sugerencias nutricionales.",
+          prefsTitle: "Preferencias Alimentarias",
+          low_sugar: "Bajo Azúcar",
+          low_fat: "Baja Grasa",
+          high_protein: "Alta Proteína",
+          dairy_free: "Sin Lácteos",
+          gluten_free: "Sin Gluten",
+          nut_free: "Sin Frutos Secos",
+          vegetarian: "Vegetariano",
+          foodSearchTitle: "Buscar por Nombre del Alimento",
+          foodPlaceholder: "Ingrese el nombre del alimento",
+          btnFood: "Analizar Alimento",
+          imageTitle: "Subir Imagen del Alimento",
+          btnImage: "Analizar Imagen",
+          resultTitle: "El resultado aparecerá aquí",
+          resultHint:
+            "Use el nombre del alimento o una imagen para obtener la predicción y el riesgo de alérgenos.",
+          enterFood: "Por favor ingrese un nombre de alimento.",
+          uploadImage: "Por favor suba una imagen.",
+          analyzingFood: "Analizando nombre del alimento...",
+          analyzingImage: "Analizando imagen...",
+          backendError: "Error al conectar con el backend.",
+          analysisResult: "Resultado del Análisis",
+          inputMode: "Modo de Entrada",
+          predictedFood: "Alimento Predicho",
+          confidence: "Confianza",
+          topPredictions: "Principales Predicciones",
+          allergenRisk: "Factor de Riesgo de Alérgenos",
+          riskScore: "Puntuación de Riesgo",
+          riskMessage: "Mensaje de Riesgo",
+          detectedAllergens: "Alérgenos Detectados",
+          noneIdentified: "Ninguno claramente identificado",
+          foodDetails: "Detalles del Alimento",
+          foodProduct: "Producto Alimenticio",
+          prediction: "Predicción",
+          mainIngredient: "Ingrediente Principal",
+          sweetener: "Endulzante",
+          fatOil: "Grasa/Aceite",
+          seasoning: "Condimento",
+          allergensDataset: "Alérgenos del Conjunto de Datos",
+          nutritionalRecommendation: "Recomendación Nutricional",
+          cautionLevel: "Nivel de Precaución",
+          nutritionNotes: "Notas Nutricionales",
+          suggestions: "Sugerencias",
+          alternatives: "Alternativas",
+          disclaimer: "Aviso",
+          riskSuffix: "Riesgo",
+        },
+        fr: {
+          title: "Système d’Allergènes et de Recommandation Alimentaire",
+          subtitle:
+            "Consultez les détails de l’aliment, les allergènes prédits, le facteur de risque et les suggestions nutritionnelles.",
+          prefsTitle: "Préférences Alimentaires",
+          low_sugar: "Faible Sucre",
+          low_fat: "Faible Matière Grasse",
+          high_protein: "Riche en Protéines",
+          dairy_free: "Sans Produits Laitiers",
+          gluten_free: "Sans Gluten",
+          nut_free: "Sans Fruits à Coque",
+          vegetarian: "Végétarien",
+          foodSearchTitle: "Recherche par Nom d’Aliment",
+          foodPlaceholder: "Entrez le nom de l’aliment",
+          btnFood: "Analyser l’Aliment",
+          imageTitle: "Télécharger une Image de l’Aliment",
+          btnImage: "Analyser l’Image",
+          resultTitle: "Le résultat apparaîtra ici",
+          resultHint:
+            "Utilisez le nom de l’aliment ou une image pour obtenir la prédiction et le risque allergène.",
+          enterFood: "Veuillez entrer un nom d’aliment.",
+          uploadImage: "Veuillez télécharger une image.",
+          analyzingFood: "Analyse du nom de l’aliment...",
+          analyzingImage: "Analyse de l’image...",
+          backendError: "Erreur de connexion au backend.",
+          analysisResult: "Résultat de l’Analyse",
+          inputMode: "Mode d’Entrée",
+          predictedFood: "Aliment Prédit",
+          confidence: "Confiance",
+          topPredictions: "Principales Prédictions",
+          allergenRisk: "Facteur de Risque Allergène",
+          riskScore: "Score de Risque",
+          riskMessage: "Message de Risque",
+          detectedAllergens: "Allergènes Détectés",
+          noneIdentified: "Aucun clairement identifié",
+          foodDetails: "Détails de l’Aliment",
+          foodProduct: "Produit Alimentaire",
+          prediction: "Prédiction",
+          mainIngredient: "Ingrédient Principal",
+          sweetener: "Édulcorant",
+          fatOil: "Matière Grasse/Huile",
+          seasoning: "Assaisonnement",
+          allergensDataset: "Allergènes du Jeu de Données",
+          nutritionalRecommendation: "Recommandation Nutritionnelle",
+          cautionLevel: "Niveau de Prudence",
+          nutritionNotes: "Notes Nutritionnelles",
+          suggestions: "Suggestions",
+          alternatives: "Alternatives",
+          disclaimer: "Avertissement",
+          riskSuffix: "Risque",
+        },
+      };
+
+      function getLang() {
+        return document.getElementById("lang").value;
+      }
+
+      function t(key) {
+        const lang = getLang();
+        return (UI_TEXT[lang] && UI_TEXT[lang][key]) || UI_TEXT.en[key] || key;
+      }
+
+      function applyLanguage() {
+        document.getElementById("title").textContent = t("title");
+        document.getElementById("subtitle").textContent = t("subtitle");
+        document.getElementById("prefsTitle").textContent = t("prefsTitle");
+        document.getElementById("lbl_low_sugar").textContent = t("low_sugar");
+        document.getElementById("lbl_low_fat").textContent = t("low_fat");
+        document.getElementById("lbl_high_protein").textContent =
+          t("high_protein");
+        document.getElementById("lbl_dairy_free").textContent = t("dairy_free");
+        document.getElementById("lbl_gluten_free").textContent =
+          t("gluten_free");
+        document.getElementById("lbl_nut_free").textContent = t("nut_free");
+        document.getElementById("lbl_vegetarian").textContent = t("vegetarian");
+        document.getElementById("foodSearchTitle").textContent =
+          t("foodSearchTitle");
+        document.getElementById("foodInput").placeholder = t("foodPlaceholder");
+        document.getElementById("btnFood").textContent = t("btnFood");
+        document.getElementById("imageTitle").textContent = t("imageTitle");
+        document.getElementById("btnImage").textContent = t("btnImage");
+        document.getElementById("resultTitle").textContent = t("resultTitle");
+        document.getElementById("resultHint").textContent = t("resultHint");
+      }
+
+      function getPreferences() {
+        return {
+          low_sugar: document.getElementById("low_sugar").checked,
+          low_fat: document.getElementById("low_fat").checked,
+          high_protein: document.getElementById("high_protein").checked,
+          dairy_free: document.getElementById("dairy_free").checked,
+          gluten_free: document.getElementById("gluten_free").checked,
+          nut_free: document.getElementById("nut_free").checked,
+          vegetarian: document.getElementById("vegetarian").checked,
+        };
+      }
+
+      function previewImage() {
+        const fileInput = document.getElementById("imageInput");
+        const preview = document.getElementById("previewImg");
+
+        if (fileInput.files && fileInput.files[0]) {
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            preview.src = e.target.result;
+            preview.style.display = "inline-block";
+          };
+          reader.readAsDataURL(fileInput.files[0]);
+        }
+      }
+
+      async function analyzeFoodName() {
+        const foodName = document.getElementById("foodInput").value.trim();
+
+        if (!foodName) {
+          document.getElementById("result").innerHTML =
+            `<p class='error'>${t("enterFood")}</p>`;
+          return;
+        }
+
+        const payload = {
+          food_name: foodName,
+          lang: getLang(),
+          ...getPreferences(),
+        };
+
+        document.getElementById("result").innerHTML =
+          `<p>${t("analyzingFood")}</p>`;
+
+        try {
+          const response = await fetch("/predict-name", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+          const data = await response.json();
+          displayResult(data);
+        } catch (error) {
+          document.getElementById("result").innerHTML =
+            `<p class='error'>${t("backendError")}</p>`;
+        }
+      }
+
+      async function analyzeImage() {
+        const fileInput = document.getElementById("imageInput");
+
+        if (!fileInput.files.length) {
+          document.getElementById("result").innerHTML =
+            `<p class='error'>${t("uploadImage")}</p>`;
+          return;
+        }
+
+        document.getElementById("result").innerHTML =
+          `<p>${t("analyzingImage")}</p>`;
+
+        const formData = new FormData();
+        formData.append("image", fileInput.files[0]);
+        formData.append("lang", getLang());
+
+        const prefs = getPreferences();
+        for (const key in prefs) {
+          formData.append(key, prefs[key]);
+        }
+
+        try {
+          const response = await fetch("/predict-image", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+          displayResult(data);
+        } catch (error) {
+          document.getElementById("result").innerHTML =
+            `<p class='error'>${t("backendError")}</p>`;
+        }
+      }
+
+      function getRiskBadgeClass(level) {
+        if (!level) return "risk-unknown";
+        const value = level.toLowerCase();
+
+        if (["low", "कम", "குறைவு", "കുറവ്", "bajo", "faible"].includes(value))
+          return "risk-low";
+
+        if (
+          [
+            "moderate",
+            "मध्यम",
+            "மிதமான",
+            "മിതമായ",
+            "moderado",
+            "modéré",
+          ].includes(value)
+        )
+          return "risk-moderate";
+
+        if (
+          ["high", "उच्च", "அதிகம்", "ഉയർന്ന", "alto", "élevé"].includes(value)
+        )
+          return "risk-high";
+
+        if (
+          [
+            "very high",
+            "बहुत उच्च",
+            "மிக அதிகம்",
+            "വളരെ ഉയർന്ന",
+            "muy alto",
+            "très élevé",
+          ].includes(value)
+        )
+          return "risk-very-high";
+
+        return "risk-unknown";
+      }
+
+      function getRiskCardClass(level) {
+        const cls = getRiskBadgeClass(level);
+        if (cls === "risk-low") return "highlight-safe";
+        if (cls === "risk-moderate") return "highlight-warning";
+        if (cls === "risk-high" || cls === "risk-very-high")
+          return "highlight-danger";
+        return "highlight-warning";
+      }
+
+      function displayResult(data) {
+        const resultDiv = document.getElementById("result");
+
+        if (data.error) {
+          resultDiv.innerHTML = `<p class="error">${data.error}</p>`;
+          return;
+        }
+
+        let html = `
+        <h2>${t("analysisResult")}</h2>
+        <p><b>${t("inputMode")}:</b> ${data.input_mode || "N/A"}</p>
+        <p><b>${t("predictedFood")}:</b> ${data.predicted_food || "N/A"}</p>
+        <p><b>${t("confidence")}:</b> ${data.confidence ?? "N/A"}</p>
+    `;
+
+        if (data.top3 && data.top3.length > 0) {
+          html += `<div class="card"><h3>${t("topPredictions")}</h3><ul>`;
+          data.top3.forEach((item) => {
+            html += `<li>${item.name} - ${item.score}</li>`;
+          });
+          html += `</ul></div>`;
+        }
+
+        if (data.allergen_risk) {
+          const riskClass = getRiskBadgeClass(data.allergen_risk.risk_level);
+          const cardClass = getRiskCardClass(data.allergen_risk.risk_level);
+
+          html += `
+            <div class="card ${cardClass}">
+                <h3>${t("allergenRisk")}</h3>
+                <div class="risk-badge ${riskClass}">
+                    ${data.allergen_risk.risk_level || "Unknown"} ${t("riskSuffix")}
+                </div>
+                <p><b>${t("riskScore")}:</b> ${data.allergen_risk.risk_score ?? "N/A"}</p>
+                <p><b>${t("riskMessage")}:</b> ${data.allergen_risk.risk_message || "N/A"}</p>
+        `;
+
+          if (
+            data.allergen_risk.found_allergens &&
+            data.allergen_risk.found_allergens.length > 0
+          ) {
+            html += `<p><b>${t("detectedAllergens")}:</b></p>`;
+            data.allergen_risk.found_allergens.forEach((item) => {
+              html += `<span class="allergen-chip">${item}</span>`;
+            });
+          } else {
+            html += `<p><b>${t("detectedAllergens")}:</b> ${t("noneIdentified")}</p>`;
+          }
+
+          html += `</div>`;
+        }
+
+        html += `
+        <div class="card">
+            <h3>${t("foodDetails")}</h3>
+            <p><b>${t("foodProduct")}:</b> ${data.food_product || "N/A"}</p>
+            <p><b>${t("prediction")}:</b> ${data.prediction || "N/A"}</p>
+            <p><b>${t("mainIngredient")}:</b> ${data.main_ingredient || "N/A"}</p>
+            <p><b>${t("sweetener")}:</b> ${data.sweetener || "N/A"}</p>
+            <p><b>${t("fatOil")}:</b> ${data.fat_oil || "N/A"}</p>
+            <p><b>${t("seasoning")}:</b> ${data.seasoning || "N/A"}</p>
+            <p><b>${t("allergensDataset")}:</b> ${data.allergens || "N/A"}</p>
+        </div>
+    `;
+
+        if (data.recommendation) {
+          html += `<div class="card">
+            <h3>${t("nutritionalRecommendation")}</h3>
+            <p><b>${t("cautionLevel")}:</b> ${data.recommendation.caution_level || "N/A"}</p>
+            <h4>${t("nutritionNotes")}</h4>
+            <ul>`;
+          if (data.recommendation.nutrition_note) {
+            data.recommendation.nutrition_note.forEach((note) => {
+              html += `<li>${note}</li>`;
+            });
+          }
+
+          html += `</ul><h4>${t("suggestions")}</h4><ul>`;
+          if (data.recommendation.recommendations) {
+            data.recommendation.recommendations.forEach((rec) => {
+              html += `<li>${rec}</li>`;
+            });
+          }
+
+          html += `</ul><h4>${t("alternatives")}</h4><ul>`;
+          if (data.recommendation.alternatives) {
+            data.recommendation.alternatives.forEach((alt) => {
+              html += `<li>${alt}</li>`;
+            });
+          }
+
+          html += `</ul>`;
+          if (data.recommendation.disclaimer) {
+            html += `<p><b>${t("disclaimer")}:</b> ${data.recommendation.disclaimer}</p>`;
+          }
+          html += `</div>`;
+        }
+
+        resultDiv.innerHTML = html;
+      }
+
+      applyLanguage();
+    </script>
+  </body>
+</html>
